@@ -1,0 +1,12 @@
+.env
+.env.*
+!.env.example
+node_modules/
+private/
+state/
+run/
+.DS_Store
+test-results/
+*.log
+*.key
+*.pem

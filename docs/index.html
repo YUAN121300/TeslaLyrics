@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN" data-mode="demo">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#23182d" />
+    <meta
+      name="description"
+      content="TeslaLyrics · 随声，特斯拉车机 Apple Music 同步歌词。用原创模拟曲目体验歌词滚动、换源与校准。"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; img-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'"
+    />
+    <title>TeslaLyrics · 随声</title>
+    <link rel="icon" href="./cover.svg" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="tune" viewBox="0 0 24 24">
+        <path d="M3 7h3m4 0h11M3 17h11m4 0h3" />
+        <circle cx="8" cy="7" r="2.4" />
+        <circle cx="16" cy="17" r="2.4" />
+      </symbol>
+      <symbol id="expand" viewBox="0 0 24 24">
+        <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" /></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5" /></symbol>
+      <symbol id="lyrics" viewBox="0 0 24 24">
+        <path
+          d="M10 19H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-4l-5 3z"
+        />
+        <path d="M7 9h3v3l-2 2m6-5h3v3l-2 2" />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24">
+        <rect x="5" y="3" width="5" height="18" rx="1.5" />
+        <rect x="14" y="3" width="5" height="18" rx="1.5" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M5 3Q5 1 7 2L22 11Q23 12 22 13L7 22Q5 23 5 21Z" />
+      </symbol>
+      <symbol id="next" viewBox="0 0 24 24">
+        <path d="M2 5Q2 3 4 4L13 10V5Q13 3 15 4L24 11V13L15 20Q13 21 13 19V14L4 20Q2 21 2 19Z" />
+      </symbol>
+      <symbol id="github" viewBox="0 0 24 24"><path d="M9 18 3 12l6-6m6 0 6 6-6 6" /></symbol>
+    </svg>
+    <div id="back"><div id="wash"></div></div>
+    <header>
+      <div class="brand">
+        <span class="bars"><i></i><i></i><i></i><i></i><i></i></span><span id="source">随声</span>
+      </div>
+      <div class="tools">
+        <a
+          id="repo"
+          href="https://github.com/YUAN121300/TeslaLyrics"
+          target="_blank"
+          rel="noopener noreferrer"
+          ><svg><use href="#github" /></svg>GitHub</a
+        >
+        <select id="cars" aria-label="选择车辆" hidden></select>
+        <button id="leave" hidden>退出示例</button>
+        <button id="full" aria-label="切换全屏">
+          <svg><use href="#expand" /></svg>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="record">
+        <img id="cover" alt="专辑封面" src="./cover.svg" />
+        <div class="info">
+          <h1 id="title">随声</h1>
+          <p id="artist">正在连接…</p>
+          <div id="transport" hidden>
+            <div class="track"><div id="fill"></div></div>
+            <div class="times">
+              <time id="elapsed">0:00</time><span id="playstate"></span><time id="left"></time>
+            </div>
+            <div id="controls" hidden>
+              <button id="previousTrack" aria-label="上一首">
+                <svg><use href="#next" /></svg>
+              </button>
+              <button id="toggle" aria-label="暂停演示">
+                <svg><use href="#pause" /></svg>
+              </button>
+              <button id="nextTrack" aria-label="下一首">
+                <svg><use href="#next" /></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="view" hidden aria-label="同步歌词">
+        <div id="scroll"><div id="lines"></div></div>
+        <div id="panel">
+          <button id="resume" hidden>回到当前句</button>
+          <button id="tuner" hidden>
+            <svg><use href="#tune" /></svg><span>校准</span>
+          </button>
+        </div>
+      </section>
+      <section id="message">
+        <div class="kicker">
+          <svg><use href="#lyrics" /></svg> 实时歌词
+        </div>
+        <h2 id="headline">正在连接</h2>
+        <p id="hint"></p>
+        <div class="actions">
+          <button id="action" class="primary" hidden></button>
+          <button id="retry" hidden>重试</button>
+          <button id="demo" hidden>体验示例</button>
+        </div>
+      </section>
+    </main>
+    <div id="toast" role="status" hidden></div>
+    <dialog id="dialog">
+      <div class="heading">
+        <h3>歌词校准</h3>
+        <button id="closeBtn" aria-label="关闭">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div id="calibrate">
+        <p>听到某句开头时，点一下对应歌词即可对齐。只调整本设备上的这首歌，不改变音乐播放位置。</p>
+        <div id="sourceRow" hidden>
+          <label for="picker">歌词来源</label>
+          <select id="picker" aria-label="选择歌词来源">
+            <option value="auto">自动</option>
+            <option value="lrclib">LRCLIB</option>
+            <option value="kugou">酷狗音乐</option>
+            <option value="netease">网易云音乐</option>
+          </select>
+        </div>
+        <p id="sampleNote" hidden>演示使用本地模拟时间轴，不向歌词平台发送请求。</p>
+        <div class="adjust">
+          <button id="minus">推迟 0.5 秒</button><strong id="delta"></strong
+          ><button id="plus">提前 0.5 秒</button>
+        </div>
+        <div class="actions">
+          <button id="reset">恢复自动</button><button class="primary" id="done">完成</button>
+        </div>
+      </div>
+    </dialog>
+  </body>
+</html>

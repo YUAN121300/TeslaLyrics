@@ -1,0 +1,10 @@
+**
+!server.mjs
+!catalog.mjs
+!docs/
+!docs/**
+!ops/
+!ops/*.mjs
+!ops/*.exs
+!data/
+!data/**

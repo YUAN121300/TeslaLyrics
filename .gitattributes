@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+data/TSCharacters.txt -text
+data/OpenCC-LICENSE -text

@@ -1,0 +1,57 @@
+services:
+  web:
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    read_only: true
+    init: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 192m
+    pids_limit: 64
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8774}:8774"
+    environment:
+      LISTEN_ADDRESS: 0.0.0.0
+      BIND_ADDRESS: "${BIND_ADDRESS:-127.0.0.1}"
+      PUBLIC_HOST: "${PUBLIC_HOST:-}"
+      ACCESS_PASSWORD: "${ACCESS_PASSWORD:-}"
+      ALLOW_PUBLIC: "${ALLOW_PUBLIC:-false}"
+      LYRICS_SOURCES: "${LYRICS_SOURCES:-lrclib,kugou,netease}"
+      COVER_ART: "${COVER_ART:-true}"
+    volumes:
+      - media:/run/lyrics:ro
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8774/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 25s
+      timeout: 5s
+      start_period: 3s
+      retries: 3
+  reader:
+    profiles: [teslamate]
+    build:
+      context: .
+      target: reader
+    restart: unless-stopped
+    init: true
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 160m
+    pids_limit: 64
+    environment:
+      TESLAMATE_CONTAINER: "${TESLAMATE_CONTAINER:-}"
+      CAR_ID: "${CAR_ID:-}"
+    volumes:
+      - media:/run/lyrics
+      # Docker grants host-level control even when the socket mount is read-only.
+      - type: bind
+        source: ${DOCKER_SOCKET:-/var/run/docker.sock}
+        target: /var/run/docker.sock
+        read_only: true
+        bind:
+          create_host_path: false
+volumes:
+  media:

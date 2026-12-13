@@ -1,0 +1,5 @@
+# Caddy on the same host as Docker. Set PUBLIC_HOST and ACCESS_PASSWORD
+# in .env before exposing this host. Keep BIND_ADDRESS=127.0.0.1.
+lyrics.example.com {
+    reverse_proxy 127.0.0.1:8774
+}

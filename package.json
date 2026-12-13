@@ -1,0 +1,17 @@
+{
+  "name": "teslalyrics",
+  "version": "1.0.0",
+  "description": "Time-synced lyrics for Apple Music in the Tesla browser, with a self-hosted TeslaMate adapter",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "repository": "github:YUAN121300/TeslaLyrics",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/browser.cjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

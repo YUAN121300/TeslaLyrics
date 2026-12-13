@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
+<defs>
+ <linearGradient id="sky" x2=".25" y2="1"><stop stop-color="#111538"/><stop offset=".4" stop-color="#3a4287"/><stop offset=".7" stop-color="#479dab"/><stop offset="1" stop-color="#9adbd8"/></linearGradient>
+ <linearGradient id="river" x2="0" y2="1"><stop stop-color="#69c6bd"/><stop offset="1" stop-color="#203664"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#b7eff1" stop-opacity=".55"/><stop offset="1" stop-color="#4994c0" stop-opacity="0"/></radialGradient>
+ <linearGradient id="veil" x2=".3" y2="1"><stop stop-color="#558ee5" stop-opacity="0"/><stop offset="1" stop-color="#76edd2" stop-opacity=".52"/></linearGradient>
+ <filter id="noise"><feTurbulence baseFrequency=".5" numOctaves="2"/></filter>
+ <path id="tree" d="M0 0l-20 66h9l-20 36h15l-27 50h34v20H9v-20h34l-27-50h15L11 66h9Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h800v800H0z"/>
+<circle fill="url(#halo)" cx="310" cy="285" r="330"/>
+<circle cx="310" cy="285" r="102" fill="#c2f1ec"/>
+<path fill="url(#veil)" d="M0 130Q280 290 471 115T800 23V265Q659 92 479 231T0 299Z"/>
+<g fill="white"><circle cx="110" cy="130" r="2"/><circle cx="127" cy="190" r="1.2"/><circle cx="240" cy="88" r="1.8"/><circle cx="498" cy="246" r="2"/><circle cx="424" cy="75" r="2"/><circle cx="610" cy="171" r="1"/><circle cx="690" cy="116" r="2"/><circle cx="627" cy="350" r="2"/><circle cx="56" cy="232" r="1.7"/><path d="m500 100 3 12 12 2-12 2-3 12-3-12-12-2 12-2Z"/></g>
+<path fill="#5081a0" d="M0 349 106 428 155 410 275 476 348 444 459 476 640 330 800 384V607H0Z"/>
+<path fill="#335a82" d="M800 392 708 399 658 441 566 479 455 487 341 524 0 383V602H800Z"/>
+<path fill="#274469" d="M0 388 88 430 147 470 222 489 265 534 378 553H0Z"/>
+<path fill="url(#river)" d="M0 548H800V800H0Z"/>
+<path fill="#a1e3d7" d="M226 550h190l-160 7 110 3-88 6 62 4-38 2 137 7-157 5 68 7-81-4 15-8-86-4 51-6-40-9 71-3Z"/>
+<g stroke="#8dd1d3" opacity=".65"><path d="M195 604h210m-175 11h52m17 22h80M64 678h250m123-71h139m-88 51h167M324 672h187m-177 32h64"/></g>
+<g fill="#19294e"><path d="M800 444 682 512 524 548 420 574 800 608Z"/><use href="#tree" transform="translate(695 362)"/><use href="#tree" transform="translate(763 309) scale(1.3)"/><use href="#tree" transform="translate(582 442) scale(.7)"/><use href="#tree" transform="translate(630 398) scale(.9)"/></g>
+<g fill="#111b39"><path d="M0 590 183 671 278 698 468 800H0ZM800 616 745 638 657 655 544 704 428 800H800Z"/><use href="#tree" transform="translate(85 339) scale(1.87)"/><use href="#tree" transform="translate(184 480) scale(1.3)"/><use href="#tree" transform="translate(709 526)"/><use href="#tree" transform="translate(640 584) scale(.73)"/></g>
+<rect width="800" height="800" filter="url(#noise)" opacity=".09" style="mix-blend-mode:soft-light"/>
+</svg>
