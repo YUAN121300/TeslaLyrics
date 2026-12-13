@@ -534,6 +534,7 @@ $('toggle').onclick = () => {
   clock.pos = clock.read(time);
   clock.at = time;
   clock.playing = !clock.playing;
+  tick();
   document.body.classList.toggle('playing', clock.playing);
   $('playstate').textContent = clock.playing ? '' : '已暂停';
   updateToggle();
