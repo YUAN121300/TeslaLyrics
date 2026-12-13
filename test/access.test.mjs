@@ -10,7 +10,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 test('basic access, vehicle isolation, field allowlist and stale media', async (t) => {
   const socket = mkdtempSync(tmpdir() + '/tl-') + '/sample.sock';
   const password = randomBytes(24).toString('hex');
-  let online = true;
+  let online = true,
+    phone = {};
   const source = createServer((c) =>
     c.once('data', (buf) => {
       const car = buf.toString().trim();
@@ -34,6 +35,7 @@ test('basic access, vehicle isolation, field allowlist and stale media', async (
                 duration: 90000,
                 age: 10,
                 playing: true,
+                ...phone,
                 extra: 'private',
               }
             : { status: 'offline' };
@@ -101,6 +103,14 @@ test('basic access, vehicle isolation, field allowlist and stale media', async (
   assert.equal((await get('lyrics/' + m.id + '?car=2')).status, 404);
   await get('now?car=2');
   assert.equal((await get('lyrics/' + m.id + '?car=1')).status, 200);
+  phone = { bluetooth: true, duration: null, position: null, artist: ' ' };
+  assert.deepEqual(await (await get('now?car=1')).json(), { status: 'idle' });
+  phone.artist = 'Band';
+  const bt = await (await get('now?car=1')).json();
+  assert.equal(bt.bluetooth, true);
+  assert.equal(bt.position, null);
+  assert.equal(bt.duration, 0);
+  assert.notEqual(bt.id, m.id);
   online = false;
   assert.deepEqual(await (await get('now?car=1')).json(), { status: 'idle' });
   assert.equal((await get('lyrics/' + m.id + '?car=1')).status, 404);

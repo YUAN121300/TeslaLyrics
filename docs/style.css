@@ -745,3 +745,37 @@ body.example .track {
     margin-top: 8px;
   }
 }
+
+.line .translation {
+  display: none;
+  font-size: max(16px, 0.62em);
+  font-weight: 530;
+  line-height: 1.36;
+  margin-top: 0.28em;
+  letter-spacing: 0;
+  color: #ffffffce;
+}
+.bilingual .line .translation {
+  display: block;
+}
+.bilingual .line:not(.intro) {
+  padding-block: clamp(8px, 1.6vh, 24px);
+}
+#panel #translate[aria-pressed='true'] {
+  color: #271e32;
+  background: #ffffffe0;
+}
+#panel {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+@media (max-width: 470px), (max-height: 500px) {
+  #panel {
+    gap: 5px;
+  }
+  #panel button {
+    padding: 0 11px;
+    font-size: 14px;
+  }
+}

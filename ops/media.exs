@@ -23,11 +23,14 @@ try do
         case reply do
           {:ok, %{status: 200, body: %{"response" => %{"vehicle_state" => vs}}}} ->
             m = vs["media_info"] || %{}
-            if vs["center_display_state"] == 0 or m["now_playing_source"] != "AppleMusic" or
-                 String.trim(m["now_playing_title"] || "") == "" do
+            source = String.downcase(String.trim(m["now_playing_source"] || ""))
+            bluetooth = __ALLOW_BT__ and source in ["bluetooth", "bluetooth audio", "bluetoothaudio", "bt", "btaudio", "a2dp"]
+            artist = String.trim(m["now_playing_artist"] || "")
+            allowed = source == "applemusic" or (bluetooth and artist != "")
+            if vs["center_display_state"] == 0 or not allowed or String.trim(m["now_playing_title"] || "") == "" do
               %{status: "idle"}
             else
-              %{status: "ready", title: m["now_playing_title"], artist: m["now_playing_artist"] || "",
+              %{status: "ready", title: m["now_playing_title"], artist: artist, bluetooth: bluetooth,
                 album: m["now_playing_album"] || "", duration: m["now_playing_duration"],
                 position: m["now_playing_elapsed"], playing: m["media_playback_status"] == "Playing",
                 rtt: latency, stamp: vs["timestamp"]}

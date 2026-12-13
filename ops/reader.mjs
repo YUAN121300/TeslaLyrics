@@ -39,7 +39,9 @@ async function rpc(name, id) {
     name,
     'bin/teslamate',
     'rpc',
-    template.replace('__CAR_ID__', String(id))
+    template
+      .replace('__CAR_ID__', String(id))
+      .replace('__ALLOW_BT__', String(process.env.ENABLE_BLUETOOTH === 'true'))
   );
   return JSON.parse(result.split('\n').at(-1));
 }
@@ -86,7 +88,10 @@ async function update(slot, name, id) {
   }
   const end = performance.now();
   if (data.status === 'ready') {
-    if (!Number.isFinite(data.position) || !Number.isFinite(data.duration) || data.duration <= 0)
+    if (
+      !data.bluetooth &&
+      (!Number.isFinite(data.position) || !Number.isFinite(data.duration) || data.duration <= 0)
+    )
       data = { status: 'idle' };
     else if (data.stamp && data.stamp === slot.value?.stamp) {
       if (end - slot.at < 12000) {

@@ -4,7 +4,7 @@ import { parseLrc } from './docs/sync.js';
 
 export const trackId = (t) =>
   createHash('sha256')
-    .update(JSON.stringify([t.title, t.artist, t.album, t.duration]))
+    .update(JSON.stringify([t.title, t.artist, t.album, t.bluetooth ? 'bluetooth' : t.duration]))
     .digest('hex')
     .slice(0, 24);
 // OpenCC 1.1.9 TSCharacters, Apache-2.0. Compare simplified text without changing displayed lyrics.
@@ -43,13 +43,14 @@ const artistKey = (s) => aliases.get(primary(s)) || primary(s);
 export function rank(t, z, art = false) {
   if (!z.trackName || !z.artistName || !t.artist) return -1;
   const seconds = art ? z.trackTimeMillis / 1000 : z.duration;
-  const diff = Math.abs(seconds - t.duration / 1000);
+  const diff = t.bluetooth && !t.duration ? 0 : Math.abs(seconds - t.duration / 1000);
   if (!Number.isFinite(diff) || diff > 5) return -1;
   const exact = norm(z.trackName) === norm(t.title);
   const artist = artistKey(t.artist) === artistKey(z.artistName);
   const album = norm(t.album) && norm(t.album) === norm(art ? z.collectionName : z.albumName);
   if (!exact) return -1;
-  if (!artist && !(art && han(t.artist) && han(z.artistName) && diff < 1.5)) return -1;
+  if (!artist && !(art && t.duration > 0 && han(t.artist) && han(z.artistName) && diff < 1.5))
+    return -1;
   return 100 + (artist ? 18 : 0) + (album ? 12 : 0) + (z.syncedLyrics ? 10 : 0) - diff * 3;
 }
 const sorted = (t, rows) =>
@@ -60,7 +61,7 @@ const sorted = (t, rows) =>
     .map((x) => x.row);
 async function json(base, params, signal = AbortSignal.timeout(4600)) {
   const r = await fetch(base + '?' + new URLSearchParams(params), {
-    headers: { 'user-agent': 'TeslaLyrics/1.0 (https://github.com/YUAN121300/TeslaLyrics)' },
+    headers: { 'user-agent': 'TeslaLyrics/1.1 (https://github.com/YUAN121300/TeslaLyrics)' },
     signal,
     redirect: 'error',
   });
@@ -121,7 +122,10 @@ async function netease(t, signal) {
     );
     if (result.code !== 200) continue;
     const lrc = synced(result.lrc?.lyric);
-    if (lrc) return lrc;
+    if (lrc) {
+      const translation = synced(result.tlyric?.lyric);
+      return translation ? { lrc, translation } : lrc;
+    }
   }
 }
 async function kugou(t, signal) {
@@ -169,7 +173,10 @@ export function lookups(t, sources = providers) {
     if (!tasks.has(source)) {
       const promise = Promise.resolve()
         .then(() => sources[source](t, AbortSignal.timeout(5500)))
-        .then((lrc) => (lrc ? { lrc, source } : null))
+        .then((value) => {
+          if (!value) return null;
+          return typeof value === 'string' ? { lrc: value, source } : { ...value, source };
+        })
         .catch(() => null);
       tasks.set(source, promise);
     }

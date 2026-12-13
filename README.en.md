@@ -10,11 +10,15 @@ Follow Apple Music in the Tesla browser. Tap the line you hear to align the lyri
 
 The demo runs entirely in the browser. Pause, switch between two original silent tracks, tap a line, or open 校准 (calibration) to compare simulated timing sources. No car, login, streaming account or server is required.
 
+Switch to the second demo track to try bilingual lyrics. Use 翻译 to toggle Chinese translations. The browser remembers your choice. Translations come from existing NetEase timed lyrics or bilingual LRC files (original and Chinese lines at the same timestamp). Unmatched lines stay in the original language. No translation API key is required.
+
 For your own car, self-host alongside an existing authenticated [TeslaMate](https://github.com/teslamate-org/teslamate) installation. Use the page only while parked or as a passenger.
 
 ## Compatibility
 
-The media read path was tested with native Apple Music on a China-region Model Y and TeslaMate 4.5.0. Other regions, models and versions remain unverified. Multiple cars were tested with simulated data. This unofficial adapter calls internal TeslaMate functions and may break after updates. It provides no playback, wake or vehicle controls. Bluetooth and Spotify are outside the scope of this release.
+The media read path was tested with native Apple Music on a China-region Model Y and TeslaMate 4.5.0. Other regions, models and versions remain unverified. Multiple cars were tested with simulated data. This unofficial adapter calls internal TeslaMate functions and may break after updates. It provides no playback, wake or vehicle controls. Native Spotify is outside the scope of this release.
+
+**Phone Bluetooth (experimental)** is off by default. Set `ENABLE_BLUETOOTH=true` in `.env` and rerun the install command below. Select the Bluetooth input in the car. A title and artist are required. Any phone app can provide these fields, so viewers and enabled music services may see metadata from other apps. If elapsed time is missing or frozen, the display estimates progress. Tap to align until fresh timing returns. Without duration, the progress bar is hidden. Tested with simulated data only.
 
 ## Installation
 
@@ -51,6 +55,7 @@ Run the same Compose command after changing settings. To keep the reader enabled
 | Setting | Use |
 | --- | --- |
 | TESLAMATE_CONTAINER | Pin the container name for custom images or multiple installations. Auto-detection looks for the teslamate/teslamate image. |
+| ENABLE_BLUETOOTH | Opt in to Bluetooth playback metadata. Defaults to false. |
 | CAR_ID | Limit the service to one numeric local TeslaMate ID. Never use a VIN. |
 | DOCKER_SOCKET | Override /var/run/docker.sock for a different host path. |
 | PORT | Change the published host port. Defaults to 8774. |

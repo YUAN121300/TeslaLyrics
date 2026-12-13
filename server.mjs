@@ -52,19 +52,34 @@ function sample(query) {
 function playback(m) {
   if (m?.status === 'idle' || m?.status === 'offline') return { status: 'idle' };
   if (m?.status === 'unknown_car') return { status: 'unknown_car' };
-  const { title, artist, album, duration, position, age, playing } = m || {};
+  const { title, artist, album, age, playing } = m || {};
+  const bluetooth = m?.bluetooth === true;
+  if (bluetooth && (typeof artist !== 'string' || !artist.trim())) return { status: 'idle' };
+  let { duration, position } = m || {};
+  if (bluetooth) {
+    // A duration of zero indicates an unknown length, never a zero-length track.
+    if (!Number.isFinite(duration) || duration <= 0 || duration >= 18000000) duration = 0;
+    if (
+      !Number.isFinite(position) ||
+      position < 0 ||
+      position >= 18000000 ||
+      (duration && position > duration)
+    )
+      position = null;
+  }
   if (
     m?.status !== 'ready' ||
     ![title, artist, album].every((v) => typeof v === 'string') ||
     !title.trim() ||
-    ![duration, position, age].every(Number.isFinite) ||
-    duration <= 0 ||
-    position < 0 ||
+    (!bluetooth &&
+      (![duration, position].every(Number.isFinite) || duration <= 0 || position < 0)) ||
+    !Number.isFinite(age) ||
     age < 0 ||
     typeof playing !== 'boolean'
   )
     return { status: 'unavailable' };
   const song = { title, artist, album, duration, position, age, playing };
+  if (bluetooth) song.bluetooth = true;
   const pollAfter = Number.isFinite(m.pollAfter) ? Math.max(0, Math.min(4000, m.pollAfter)) : 1800;
   return { status: 'ready', ...song, id: trackId(song), pollAfter };
 }

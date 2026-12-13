@@ -1,4 +1,4 @@
-import { parseLrc, lineAt, Clock } from './sync.js';
+import { parseLrc, bilingualRows, translationsFor, lineAt, Clock } from './sync.js';
 import { examples, timeline } from './demo.js';
 const standalone = document.documentElement.dataset.mode !== 'live';
 let car = '',
@@ -160,15 +160,17 @@ sc.addEventListener('pointerup', () => {
 $('resume').onclick = () => resume();
 function adjust(value, notify = false) {
   offset = Math.max(-clock.duration, Math.min(clock.duration, Math.round(value)));
-  try {
-    if (offset) localStorage.setItem(key(), String(offset));
-    else localStorage.removeItem(key());
-  } catch {}
+  if (!clock.estimated)
+    try {
+      if (offset) localStorage.setItem(key(), String(offset));
+      else localStorage.removeItem(key());
+    } catch {}
   $('delta').textContent = delta(offset);
   $('tuner').querySelector('span').textContent = offset ? delta(offset) : '校准';
   resume(false);
   highlight(true);
   if (
+    !clock.estimated &&
     offset &&
     selection === 'auto' &&
     !$('picker').disabled &&
@@ -181,7 +183,7 @@ function adjust(value, notify = false) {
   if (notify) toast(offset ? '已对齐当前句  ·  ' + delta(offset) : '已恢复自动同步');
 }
 function render(lrc) {
-  rows = parseLrc(lrc);
+  rows = bilingualRows(lrc);
   current = -2;
   if (!rows.length) {
     message(
@@ -212,7 +214,7 @@ function render(lrc) {
   $('message').hidden = true;
   $('view').hidden = false;
   $('tuner').hidden = false;
-  offset = Math.max(-clock.duration, Math.min(clock.duration, saved(key())));
+  offset = Math.max(-clock.duration, Math.min(clock.duration, clock.estimated ? 0 : saved(key())));
   $('tuner').querySelector('span').textContent = offset ? delta(offset) : '校准';
   resume(false);
   highlight(true, true);
@@ -278,11 +280,85 @@ async function lookup(id, source) {
   }
   return result;
 }
+const translateButton = $('translate');
+let bilingual = !saved('lyrics:originalOnly');
+function updateLanguage() {
+  translateButton.setAttribute('aria-pressed', String(bilingual));
+  lines.classList.toggle('bilingual', bilingual && !translateButton.hidden);
+  center(true);
+}
+translateButton.onclick = () => {
+  bilingual = !bilingual;
+  try {
+    localStorage.setItem('lyrics:originalOnly', bilingual ? '0' : '1');
+  } catch {}
+  updateLanguage();
+};
+function addTranslations(texts) {
+  for (const [index, text] of texts.entries()) {
+    if (!text) continue;
+    const span = document.createElement('span');
+    span.className = 'translation';
+    span.lang = 'zh-CN';
+    span.textContent = text;
+    lines.children[index + 1].append(span);
+    translateButton.hidden = false;
+  }
+  updateLanguage();
+}
+
+async function loadTranslations(result) {
+  const target = rows;
+  translateButton.hidden = true;
+  lines.classList.remove('bilingual');
+  if (!target.length) return;
+  if (target.some((row) => row.translation)) {
+    addTranslations(target.map((row) => row.translation));
+    return;
+  }
+  if (demo || result.source === 'local') return;
+  if (
+    result.source !== 'netease' &&
+    !target.some((row) => /[a-zA-Z\u3040-\u30ff\uac00-\ud7af]/u.test(row.words))
+  )
+    return;
+  let paired = result;
+  if (result.source !== 'netease') {
+    // The server already started all configured providers. Don't block the first paint.
+    try {
+      paired = await lookup(clock.id, 'netease');
+    } catch {
+      return;
+    }
+    if (rows !== target) return;
+  }
+  if (!paired.translation) return;
+  // Only an untouched automatic view may adopt a more complete bilingual edition.
+  // A pinned source, tap calibration or manual scroll must retain its own clock.
+  if (
+    paired !== result &&
+    selection === 'auto' &&
+    !offset &&
+    follow &&
+    !$('dialog').open &&
+    !$('picker').disabled
+  ) {
+    const candidates = parseLrc(paired.lrc);
+    const available = translationsFor(candidates, paired.lrc, paired.translation);
+    if (available.filter(Boolean).length >= Math.max(2, candidates.length * 0.4)) {
+      showLyrics(paired, 'auto');
+      return;
+    }
+  }
+  addTranslations(translationsFor(target, paired.lrc, paired.translation));
+}
+
 function showLyrics(result, chosen) {
   lyricSource = result.source;
   selection = chosen;
   render(result.lrc);
   refreshPicker();
+  loadTranslations(result);
 }
 $('picker').onchange = async () => {
   const id = clock.id,
@@ -350,9 +426,18 @@ function play(m, rtt, lrc) {
   const change = clock.id !== m.id;
   mode = 'live';
   lastGood = now();
+  const wasEstimated = clock.estimated;
   clock.apply(m, lastGood, rtt);
+  if (!change && wasEstimated && !clock.estimated && rows.length) {
+    offset = saved(key());
+    $('delta').textContent = delta(offset);
+    $('tuner').querySelector('span').textContent = offset ? delta(offset) : '校准';
+    highlight(true, true);
+  }
+  $('fill').parentElement.hidden = !!clock.unknownDuration;
+  $('left').hidden = !!clock.unknownDuration;
   document.body.classList.toggle('playing', m.playing);
-  $('playstate').textContent = m.playing ? '' : '已暂停';
+  $('playstate').textContent = !m.playing ? '已暂停' : clock.estimated ? '估算 · 点歌词对齐' : '';
   if (change) {
     if ($('dialog').open) $('dialog').close();
     rows = [];
@@ -362,7 +447,7 @@ function play(m, rtt, lrc) {
     $('title').textContent = m.title;
     $('artist').textContent = m.artist;
     $('cover').alt = m.album || '专辑封面';
-    $('source').textContent = demo ? '随声 · 互动演示' : 'Apple Music';
+    $('source').textContent = demo ? '随声 · 互动演示' : m.bluetooth ? '蓝牙音频' : 'Apple Music';
     $('leave').hidden = standalone || !demo;
     cover(demo ? './' + examples[sampleIndex].image : './cover.svg');
     message('正在匹配歌词', '');

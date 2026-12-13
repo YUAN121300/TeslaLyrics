@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseLrc, lineAt, Clock } from '../docs/sync.js';
+import { parseLrc, bilingualRows, translationsFor, lineAt, Clock } from '../docs/sync.js';
 import { rank, trackId } from '../catalog.mjs';
 test('multiple timestamps, offset, translated lines, credits and boundaries', () => {
   const rows = parseLrc(
@@ -109,4 +109,89 @@ test('normalizes traditional text and featured credits, keeps different versions
   assert.ok(rank({ ...song, artist: 'Jay Chou' }, hit) > 0);
   assert.equal(rank(song, { ...hit, trackName: hit.trackName + ' (Live)' }), -1);
   assert.equal(rank(song, { ...hit, trackName: hit.trackName + ' (Remix)' }), -1);
+});
+
+test('bilingual LRC keeps one clickable row per original timestamp', () => {
+  assert.deepEqual(
+    bilingualRows(
+      '[00:02]Moon\n[00:02]月亮\n[00:05]空を見て\n[00:05]望着天空\n[00:07]第一声\n[00:07]和声'
+    ),
+    [
+      { at: 2000, words: 'Moon', translation: '月亮' },
+      { at: 5000, words: '空を見て', translation: '望着天空' },
+      { at: 7000, words: '第一声\n和声' },
+    ]
+  );
+});
+test('translation follows the original words, never shifts to fill a missing line', () => {
+  const original = '[00:01]Sun\n[00:03]Rain\n[00:06]Sun\n[00:10]风';
+  const translated = '[00:01]朝阳\n[00:06]夕阳\n[00:10]风';
+  const rows = parseLrc(
+    '[00:01.2]Sun!\n[00:03]Rain\n[00:04]Moon\n[00:06.6]SUN\n[00:10]风\n[00:35]Sun'
+  );
+  assert.deepEqual(translationsFor(rows, original, translated), ['朝阳', '', '', '夕阳', '', '']);
+  assert.deepEqual(translationsFor(rows, original, ''), []);
+});
+test('NetEase returns only the timed Chinese lyrics alongside the original', async (t) => {
+  const original = '[00:01]Sky\n[00:05]Sea';
+  const translation = '[00:01]天空\n[00:05]大海';
+  const song = { title: 'Test', artist: 'A', duration: 120000 };
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.includes('163.com/api/search'))
+      return Response.json({
+        code: 200,
+        result: {
+          songs: [
+            {
+              id: 100,
+              name: song.title,
+              artists: [{ name: song.artist }],
+              duration: song.duration,
+            },
+          ],
+        },
+      });
+    if (url.includes('163.com/api/song/lyric'))
+      return Response.json({
+        code: 200,
+        lrc: { lyric: original },
+        tlyric: { lyric: translation },
+        unused: 'extra',
+      });
+    throw Error('offline');
+  });
+  const x = lookups(song);
+  assert.deepEqual(await x.first, { source: 'netease', lrc: original, translation });
+});
+
+test('Bluetooth estimates missing or frozen elapsed, pauses and re-anchors on real progress', () => {
+  const clock = new Clock();
+  const song = { id: 'phone', bluetooth: true, playing: true, position: null, duration: 0, age: 0 };
+  clock.apply(song, 0);
+  clock.apply(song, 3000);
+  assert.equal(clock.estimated, true);
+  assert.equal(clock.read(3200), 3200);
+  clock.apply({ ...song, playing: false }, 4000);
+  assert.equal(clock.read(9500), 4000);
+  clock.apply({ ...song, position: 24000 }, 10000);
+  assert.equal(clock.estimated, false);
+  assert.equal(clock.read(10000), 24000);
+  clock.apply({ ...song, position: 24000 }, 13000);
+  assert.equal(clock.estimated, true);
+  assert.equal(clock.read(13000), 27000);
+  clock.apply({ ...song, position: 32000 }, 15000);
+  assert.equal(clock.read(15000), 32000);
+  clock.apply({ ...song, id: 'next', position: 0 }, 16000);
+  assert.equal(clock.read(16100), 100);
+  clock.apply({ ...song, id: 'next', position: 0 }, 19000);
+  assert.equal(clock.read(19000), 3000);
+});
+test('Bluetooth without duration still requires exact artist and song, isolates phone timing', () => {
+  const song = { title: '海边', artist: '示例', album: '夏天', duration: 0, bluetooth: true };
+  const match = { trackName: '海边', artistName: '示例', duration: 220 };
+  assert.ok(rank(song, match) > 0);
+  assert.equal(rank(song, { ...match, artistName: '其他' }), -1);
+  assert.equal(rank(song, { ...match, trackName: '海边 (Live)' }), -1);
+  assert.equal(trackId(song), trackId({ ...song, duration: 220000 }));
+  assert.notEqual(trackId(song), trackId({ ...song, bluetooth: false }));
 });

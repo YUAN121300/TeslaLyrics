@@ -43,6 +43,7 @@ services:
     pids_limit: 64
     environment:
       TESLAMATE_CONTAINER: "${TESLAMATE_CONTAINER:-}"
+      ENABLE_BLUETOOTH: "${ENABLE_BLUETOOTH:-false}"
       CAR_ID: "${CAR_ID:-}"
     volumes:
       - media:/run/lyrics

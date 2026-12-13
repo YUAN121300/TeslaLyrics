@@ -43,11 +43,25 @@ async function demo(b) {
   await p.click('#nextTrack');
   assert.equal(await p.locator('#title').innerText(), 'After the Last Train');
   assert.equal(await p.locator('#tuner').innerText(), '校准');
+  await p.waitForSelector('.current .translation');
+  assert.equal(await p.locator('.translation').count(), 12);
+  await p.click('#translate');
+  assert.equal(await p.locator('.translation:visible').count(), 0);
+  await p.click('#previousTrack');
+  assert.equal(await p.isVisible('#translate'), false);
+  await p.click('#nextTrack');
+  assert.equal(await p.locator('#translate').getAttribute('aria-pressed'), 'false');
+  await p.click('#translate');
   await p.setViewportSize({ width: 393, height: 852 });
   await p.mouse.move(0, 0);
   await p.waitForTimeout(440);
   if (process.env.CAPTURE) await p.screenshot({ path: 'screenshots/mobile.png' });
   assert.ok(await p.evaluate(() => document.body.scrollWidth === innerWidth));
+  await p.click('#toggle');
+  const beforeTap = await p.locator('#elapsed').textContent();
+  await p.locator('.current + .line .translation').click();
+  assert.notEqual(await p.locator('#tuner').innerText(), '校准');
+  assert.equal(await p.locator('#elapsed').textContent(), beforeTap);
   await p.click('#previousTrack');
   assert.match(await p.locator('#tuner').innerText(), /0.50/);
   await p.reload();
@@ -92,6 +106,7 @@ async function live(b) {
         },
       })
     );
+    let phone = null;
     await p.route('**/api/now*', (r) => {
       const car = new URL(r.request().url()).searchParams.get('car');
       return r.fulfill({
@@ -106,11 +121,18 @@ async function live(b) {
           pollAfter: 700,
           title: '示例' + car,
           artist: '示例歌手',
+          ...phone,
         },
       });
     });
     await p.route('**/api/lyrics/*', (r) =>
-      r.fulfill({ json: { source: 'netease', lrc: '[00:01]one\n[00:10]two\n[00:15]three' } })
+      r.fulfill({
+        json: {
+          source: 'netease',
+          lrc: '[00:01]one\n[00:10]two\n[00:15]three',
+          ...(phone && { translation: '[00:01]一\n[00:10]二\n[00:15]三' }),
+        },
+      })
     );
     await p.route('**/api/cover/*', (r) => r.fulfill({ status: 404 }));
     await p.goto(origin);
@@ -124,6 +146,21 @@ async function live(b) {
     assert.equal(await p.locator('.current').innerText(), 'two');
     await p.getByText('three').click();
     assert.match(await p.locator('#tuner').innerText(), /5.00/);
+    phone = { id: 'b'.repeat(24), bluetooth: true, duration: 0, position: null, playing: true };
+    await p.waitForSelector('#view:not([hidden]) .translation', { timeout: 4000 });
+    assert.equal(await p.innerText('#source'), '蓝牙音频');
+    assert.match(await p.innerText('#playstate'), /估算/);
+    assert.ok(await p.isHidden('.track'));
+    await p.locator('.translation').nth(2).click();
+    assert.notEqual(await p.innerText('#tuner'), '校准');
+    phone = { ...phone, position: 10000, duration: 20000, playing: false };
+    await p.waitForFunction(
+      () =>
+        document.querySelector('#elapsed').innerText === '0:10' &&
+        !document.querySelector('.track').hidden
+    );
+    assert.equal(await p.innerText('#tuner'), '校准');
+    assert.equal(await p.innerText('.current .translation'), '二');
     assert.deepEqual(errors, []);
     console.log('Self-hosted UI: two cars, stored selection, timed lyrics and tap-to-sync OK');
   } finally {
