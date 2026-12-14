@@ -23,8 +23,8 @@ try do
         case reply do
           {:ok, %{status: 200, body: %{"response" => %{"vehicle_state" => vs}}}} ->
             m = vs["media_info"] || %{}
-            source = String.downcase(String.trim(m["now_playing_source"] || ""))
-            bluetooth = __ALLOW_BT__ and source in ["bluetooth", "bluetooth audio", "bluetoothaudio", "bt", "btaudio", "a2dp"]
+            source = (m["now_playing_source"] || "") |> to_string() |> String.trim() |> String.downcase()
+            bluetooth = __ALLOW_BT__ and source in ["8", "bluetooth", "bluetooth audio", "bluetoothaudio", "bt", "btaudio", "a2dp"]
             artist = String.trim(m["now_playing_artist"] || "")
             allowed = source == "applemusic" or (bluetooth and artist != "")
             if vs["center_display_state"] == 0 or not allowed or String.trim(m["now_playing_title"] || "") == "" do

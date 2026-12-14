@@ -18,7 +18,7 @@ For your own car, self-host alongside an existing authenticated [TeslaMate](http
 
 The media read path was tested with native Apple Music on a China-region Model Y and TeslaMate 4.5.0. Other regions, models and versions remain unverified. Multiple cars were tested with simulated data. This unofficial adapter calls internal TeslaMate functions and may break after updates. It provides no playback, wake or vehicle controls. Native Spotify is outside the scope of this release.
 
-**Phone Bluetooth (experimental)** is off by default. Set `ENABLE_BLUETOOTH=true` in `.env` and rerun the install command below. Select the Bluetooth input in the car. A title and artist are required. Any phone app can provide these fields, so viewers and enabled music services may see metadata from other apps. If elapsed time is missing or frozen, the display estimates progress. Tap to align until fresh timing returns. Without duration, the progress bar is hidden. Tested with simulated data only.
+**Phone Bluetooth (experimental)** is off by default. Set `ENABLE_BLUETOOTH=true` in `.env` and rerun the install command below. Select the Bluetooth input in the car. A title and artist are required. Any phone app can provide these fields, so viewers and enabled music services may see metadata from other apps. If elapsed time is missing or frozen, the display estimates progress. Tap to align until fresh timing returns. Without duration, the progress bar is hidden. The reader accepts Bluetooth labels and source code `8`. Track metadata, progress and track changes were verified in a vehicle. Missing-position estimation was tested with simulated data.
 
 ## Installation
 
